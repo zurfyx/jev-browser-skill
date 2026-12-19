@@ -68,7 +68,6 @@ test("every shipped trace is well formed, and its notes line up", () => {
 test("the site only references files that exist", () => {
   const html = read("site/index.html");
   for (const [, href] of html.matchAll(/(?:src|href)="(\/[^"]+)"/g)) {
-    if (href.startsWith("/_vercel")) continue; // injected by Vercel at runtime
     assert.ok(tracked.includes(href.slice(1)), `site/index.html references missing ${href}`);
   }
 });

@@ -255,7 +255,7 @@ async function askLive() {
       const res = await fetch("/api/jev", { method: "POST", headers: { "content-type": "application/json", "x-typesafe-key": key }, body: JSON.stringify(body) });
       if (!res.ok) throw new Error(`Jev returned HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
       const { answers, usage } = await res.json();
-      // the proxy reports the TypeSafe round trip; that is Jev's time, without the hop to Vercel
+      // the proxy reports the TypeSafe round trip; that is Jev's time, without the hop to the site's Worker
       const upstream = Number(res.headers.get("x-upstream-ms"));
       return { answers, usage, ms: upstream || Math.round(performance.now() - started) };
     };

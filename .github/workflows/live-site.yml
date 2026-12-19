@@ -1,0 +1,53 @@
+name: Live site
+
+# What the build can't see: jev-browser.rovira.sh as Cloudflare serves it. The rovira.sh zone's Web
+# Analytics must stay on JS Snippet installation (README.md, "Deploy"): were it to inject its own
+# beacon, the page would be counted twice. The page must reach a browser compressed, and
+# /api/jev must answer. Runs every day, by hand, and after each push to main once Workers Builds
+# has had time to deploy it.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+# Each run checks on its own: a push's, a schedule's and one by hand never cancel one another, as
+# runs sharing a concurrency group would. The checks only read the site.
+
+jobs:
+  served:
+    name: served site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Wait for the deploy
+        if: github.event_name == 'push'
+        run: sleep 240
+      - name: One analytics beacon, HTML compressed, and the API answering
+        run: |
+          set -euo pipefail
+          ua='Mozilla/5.0 (compatible; jev-browser-live-site-check)'
+          url=https://jev-browser.rovira.sh/
+          failed=0
+          answer=$(curl -sS --retry 3 --retry-all-errors -A "$ua" -H 'Accept: text/html' \
+            --compressed -o page.html -w '%{http_code} %header{content-encoding}' "$url")
+          status=${answer%% *}
+          encoding=${answer#* }
+          # The tags that load the beacon, not a page's words about it: the same rule as the tests'.
+          beacons=$(tr '\n' ' ' < page.html | { grep -oE "<script[^>]*src=[\"'][^\"']*static\.cloudflareinsights\.com/beacon\.min\.js" || true; } | wc -l | tr -d ' ')
+          echo "$url: $status, content-encoding '${encoding:-none}', $beacons analytics beacon(s)"
+          [ "$status" = 200 ] || { echo "::error::$url answered $status, not 200"; failed=1; }
+          case "$encoding" in
+            gzip | br | zstd) ;;
+            *) echo "::error::$url is served with content-encoding '${encoding:-none}', not compressed"; failed=1 ;;
+          esac
+          [ "$beacons" -eq 1 ] || { echo "::error::$url loads the analytics beacon $beacons times, not once: is the rovira.sh zone's Web Analytics injecting its own (README.md, 'Deploy')?"; failed=1; }
+          # The live mode's proxy, without a key: it must refuse, as worker.mjs does, not 404.
+          api=$(curl -sS --retry 3 --retry-all-errors -A "$ua" -X POST -o api.json -w '%{http_code}' "${url}api/jev")
+          echo "${url}api/jev without a key: $api $(cat api.json)"
+          [ "$api" = 401 ] || { echo "::error::${url}api/jev answered $api without a key, not 401"; failed=1; }
+          exit "$failed"

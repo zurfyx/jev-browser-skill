@@ -1,7 +1,8 @@
 .env
 *.png
 .DS_Store
-.vercel
+dist/
+.wrangler/
 .env*
 
 # agent tooling, machine-local
