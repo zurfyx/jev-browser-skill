@@ -13,3 +13,14 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: npm run build
+      # The hosting config as wrangler reads it: a key it rejects, or one it does not know (it only
+      # warns, and would deploy with its default), fails here, not in the deploy.
+      - name: wrangler reads the hosting config
+        run: |
+          set -o pipefail
+          npx -y wrangler@4.176.0 deploy --dry-run --outdir .wrangler/dry-run 2>&1 | tee dry-run.log
+          if grep -q "Unexpected fields" dry-run.log; then
+            echo "::error::wrangler.jsonc has a field wrangler does not know: see the warning above"
+            exit 1
+          fi

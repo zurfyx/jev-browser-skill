@@ -170,8 +170,18 @@ scripts/core.mjs      the part worth reading: observe, ask, validate. No Node AP
 scripts/browser.mjs   plumbing: a 150-line Chrome DevTools client, launch or attach
 scripts/jev.mjs       the loop, the command line, the log, --trace
 site/                 the explainer, jev-browser.rovira.sh: replays traces, or runs the loop live with your key
+worker.mjs            the site's Worker: serves it, and forwards the live mode's requests to TypeSafe
+build.mjs             what the site publishes, copied into dist/
 docs/                 the video, the diagram (editable .excalidraw + embedded-scene .svg)
 ```
+
+## Deploy
+
+[jev-browser.rovira.sh](https://jev-browser.rovira.sh) runs on Cloudflare Workers (`wrangler.jsonc`). Workers Builds deploys `main` and gives every other branch a preview; nothing else deploys. `build.mjs` copies only `site/`, `scripts/`, `SKILL.md` and `LICENSE` into `dist/`, so a new file is published only once it is named there. `worker.mjs` serves them, puts the explainer at `/`, and answers `POST /api/jev`: it forwards the live mode's request to TypeSafe with the visitor's key from the `x-typesafe-key` header, because TypeSafe's API refuses browser origins. The key is used for that request only and is never stored or logged.
+
+Visits and page speed are counted by Cloudflare Web Analytics, from the snippet in `site/index.html`. The rovira.sh zone's Web Analytics stays on JS Snippet installation: were it to inject its own beacon, every page would be counted twice. `.github/workflows/live-site.yml` checks the served site for one beacon and a compressed page every day.
+
+Run it locally with `npm run build && npx wrangler@4.176.0 dev`.
 
 ## Credits
 

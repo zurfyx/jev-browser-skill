@@ -5,6 +5,7 @@
   "description": "Let Jev drive your browser. A reference skill for Claude Code and Codex.",
   "license": "MIT",
   "scripts": {
+    "build": "node build.mjs",
     "test": "node --test \"test/*.test.mjs\""
   }
 }
