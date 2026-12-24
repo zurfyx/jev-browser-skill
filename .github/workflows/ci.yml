@@ -13,6 +13,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+        env:
+          JEV_TEST_BROWSER: /usr/bin/google-chrome # the runner's; without it the tests fail, not skip
       - run: npm run build
       # The hosting config as wrangler reads it: a key it rejects, or one it does not know (it only
       # warns, and would deploy with its default), fails here, not in the deploy.

@@ -60,12 +60,26 @@ Each step prints one line: operation, target, Jev's probability, Jev latency, el
 A `skipped:` line under a step means its target was covered or off screen, so nothing was clicked;
 Jev sees the miss and picks something else.
 
-Then a JSON summary: `status` (`done`, `blocked`, `max_steps`), `steps`, `seconds`,
+Then a JSON summary: `status` (`done`, `blocked`, `max_steps`, `error`), `steps`, `seconds`,
 `jev_seconds`, final `url`, `title` and visible `page_text`. Answer the user's question from
-`page_text` (or the screenshot). Exit code is 0 only for `done`.
+`page_text` (or the screenshot). Exit code is 0 only for `done`. Present only when they apply:
 
-If the status is `blocked`, read the step log, then retry once with a more explicit goal or a
-missing `--text` value. Report the step log and timings to the user; the speed is the point.
+- `blocked_reason`, why a `blocked` run stopped. `jev`: Jev answered BLOCKED. `no_choices`: it did
+  so with no action on offer, because the page has no controls, its fields need a `--text` you did
+  not pass, or what is there was already tried. The loop stops a run itself after three
+  actions in a row that changed nothing: `repeated_waits` if all were WAIT (the page may just be
+  slow), else `no_effect`.
+- `error`, with status `error`: what failed and how to fix it (key rejected, no credit, too many
+  requests, no network). Tell the user the fix. A missing key or a browser that does not start
+  prints only the error, with no summary. The other fields describe the last page observed,
+  and there is no screenshot.
+- `page_text_cut`: `page_text` is only the first 2500 characters, so an answer missing from it may
+  still be on the page.
+- `options_left_out`: each `dropdown` with more than 50 options to pick, and how many were
+  `left_out` of what Jev was offered.
+
+If the status is `blocked`, read the reason and the step log, then retry once with a more explicit
+goal or a missing `--text` value. Report the step log and timings to the user; the speed is the point.
 
 ## Operations
 
