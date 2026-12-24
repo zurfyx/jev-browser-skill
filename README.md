@@ -160,6 +160,15 @@ node ~/.claude/skills/jev-browser/scripts/jev.mjs \
 | `--close` | Close the tab or window at the end (it stays open by default so you can see the result) |
 | `--max-steps` | Action budget, default 100 |
 
+Once the browser is open, a run always ends with a JSON summary: `status` (`done`, `blocked`, `max_steps` or `error`), `steps`, `seconds`, `jev_seconds`, the final `url`, `title` and `page_text`, and these when they apply. The exit code is 0 only for `done`.
+
+| Field | |
+| --- | --- |
+| `blocked_reason` | Why a `blocked` run stopped. Jev answered `BLOCKED`: `jev`, or `no_choices` if no action was on offer: no controls, fields but no `--text`, or everything already tried. The loop stopped it after three actions in a row that changed nothing: `repeated_waits` if all three were `WAIT`, else `no_effect` |
+| `error` | What failed and how to fix it, e.g. a rejected key (401), no credit (402), too many requests (429) or no network. The trace is still written, up to the last decision |
+| `page_text_cut` | `true` when `page_text` is only the first 2500 characters |
+| `options_left_out` | Each `dropdown` with more than 50 options to pick, and how many were `left_out` of what Jev was offered |
+
 `CHROME_PATH` overrides browser detection, `JEV_PROFILE` moves the Jev window's profile (default `~/.jev-browser/chrome`), `TYPESAFE_MODEL` overrides the model (default `jev-latest`), and `JEV_DEBUG=1` prints Jev's probabilities and per-phase timings.
 
 ## Layout
@@ -173,6 +182,8 @@ site/                 the explainer, jev-browser.rovira.sh: replays traces, or r
 worker.mjs            the site's Worker: serves it, and forwards the live mode's requests to TypeSafe
 build.mjs             what the site publishes, copied into dist/
 docs/                 the video, the diagram (editable .excalidraw + embedded-scene .svg)
+test/                 `npm test`: the rules, the site, and the skill in a real browser with Jev's answers scripted.
+                      That part needs a test browser: `npx playwright install chromium`, or JEV_TEST_BROWSER=<path>
 ```
 
 ## Deploy

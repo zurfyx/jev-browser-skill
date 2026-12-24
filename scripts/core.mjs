@@ -114,8 +114,9 @@ const SNAPSHOT = `(() => {
     if (e.tagName === 'SELECT') {
       item.op = 'SELECT';
       item.value = clean([...e.selectedOptions].map(o => o.label).join(', '));
-      item.options = [...e.options].filter(o => !o.disabled && !o.selected).slice(0, 50)
-        .map(o => ({ value: o.value, label: clean(o.label) }));
+      const options = [...e.options].filter(o => !o.disabled && !o.selected);
+      item.options = options.slice(0, 50).map(o => ({ value: o.value, label: clean(o.label) }));
+      if (options.length > 50) item.options_omitted = options.length - 50;
     } else {
       const editable = !e.readOnly && (['textbox', 'searchbox', 'spinbutton'].includes(kind) ||
         (kind === 'combobox' && ['INPUT', 'TEXTAREA'].includes(e.tagName)));
@@ -241,7 +242,7 @@ export function buildRequest({ goal, page, texts = [], secret = "", history = []
   }
   const state = {
     page: { url: page.url, title: page.title, text: page.text },
-    elements: page.elements.map(({ node, op, options, rect, search, href, ...rest }) => // node ids and geometry stay with the code
+    elements: page.elements.map(({ node, op, options, options_omitted, rect, search, href, ...rest }) => // node ids and geometry stay with the code
       ({ ...rest, operation: op === "SECRET" ? "TYPE" : op, ...(options ? { options: options.map(o => o.label) } : {}) })),
     text_values: texts,
     recent_actions: history.slice(-10).map(({ operation, target, text, url, page_changed }) => ({ operation, target, text, url, page_changed })),
