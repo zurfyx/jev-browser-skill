@@ -187,7 +187,8 @@ test("the page carries the one Cloudflare Web Analytics beacon, with the site's 
   const beacons = [...html.matchAll(/<script\b[^>]*\bsrc=["']https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js["'][^>]*>/g)];
   assert.equal(beacons.length, 1);
   const attribute = /\bdata-cf-beacon='([^']*)'/.exec(beacons[0][0])?.[1] ?? "";
-  assert.deepEqual(JSON.parse(attribute), { token: ANALYTICS_TOKEN });
+  // spa: the page puts the open demo and step in its own address, which would count as more views.
+  assert.deepEqual(JSON.parse(attribute), { token: ANALYTICS_TOKEN, spa: false });
 });
 
 test("nothing of the previous host is left", () => {
