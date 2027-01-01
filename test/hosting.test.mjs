@@ -182,6 +182,14 @@ test("/api/jev forwards a POST with the visitor's key, and answers as TypeSafe d
   assert.ok(!logged.some(line => line.includes("apikey_test")), "the key is never logged");
 });
 
+test("the page names its one address, and links its author's site", () => {
+  const html = read("site/index.html");
+  // The page is also served at /site/index.html, and is linked with ?ref= and the like.
+  const canonicals = [...html.matchAll(/<link rel="canonical" href="([^"]*)">/g)].map(([, href]) => href);
+  assert.deepEqual(canonicals, [`${SITE}/`]);
+  assert.match(html, /<p class="colophon">© <a href="https:\/\/rovira\.sh">Gerard Rovira<\/a> · /);
+});
+
 test("the page carries the one Cloudflare Web Analytics beacon, with the site's token", () => {
   const html = read("site/index.html");
   const beacons = [...html.matchAll(/<script\b[^>]*\bsrc=["']https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js["'][^>]*>/g)];
